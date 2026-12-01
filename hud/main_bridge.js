@@ -50,6 +50,7 @@
       size: 112,
       bubbleScale: 1,
       bubbleAutoHideSec: 8,
+      bubbleStyle: 'bars',
       opacity: 1,
       soundEnabled: true,
       soundSet: 'boing',
@@ -162,6 +163,7 @@
       merged.bubbleAutoHideSec = Number.isFinite(bAuto)
         ? (bAuto <= 0 ? 0 : Math.max(3, Math.min(60, Math.round(bAuto))))
         : DEFAULT_PREFS.bubbleAutoHideSec;
+      merged.bubbleStyle = merged.bubbleStyle === 'text' ? 'text' : 'bars';
       const op = Number(merged.opacity);
       merged.opacity = Number.isFinite(op) ? Math.max(0.35, Math.min(1, Math.round(op * 100) / 100)) : 1;
       merged.soundEnabled = merged.soundEnabled !== false;
@@ -269,9 +271,15 @@
       return path.join(PLUGIN_DIR, 'assets', ...segments);
     }
 
+    let lastAssetsSyncAt = 0;
+
     function syncBundledAssetsIfNeeded() {
       try {
         const destRoot = path.join(PLUGIN_DIR, 'assets');
+        const now = Date.now();
+        if (lastAssetsSyncAt > 0 && now - lastAssetsSyncAt < 10000 && fs.existsSync(path.join(destRoot, 'frames', 'idle.webp'))) {
+          return;
+        }
         const destKey = process.platform === 'win32' ? path.resolve(destRoot).toLowerCase() : path.resolve(destRoot);
         const srcRoot = BUNDLED_ASSETS_DIR || getAssetRootCandidates().find((r) => {
           const rk = process.platform === 'win32' ? path.resolve(r).toLowerCase() : path.resolve(r);
@@ -314,6 +322,7 @@
             fs.copyFileSync(srcFile, destFile);
           } catch {}
         }
+        lastAssetsSyncAt = Date.now();
       } catch {}
     }
 
